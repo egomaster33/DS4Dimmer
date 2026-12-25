@@ -6,9 +6,10 @@
   <key>CFBundleIdentifier</key><string>local.ds4dimmer</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.4</string>
-  <key>CFBundleVersion</key><string>5</string>
+  <key>CFBundleShortVersionString</key><string>1.5</string>
+  <key>CFBundleVersion</key><string>6</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>NSAudioCaptureUsageDescription</key><string>DS4 Dimmer listens to the sound your Mac plays so the controller light can pulse with your music. The sound is never saved or sent anywhere.</string>
   <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Eric Gomez. MIT License.</string>
   <key>LSUIElement</key><true/>
 </dict></plist>

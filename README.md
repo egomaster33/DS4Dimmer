@@ -10,6 +10,10 @@ Needs macOS 13 or later.
 - Drag the slider to dim the light, or all the way left to turn it off.
 - Pick one of seven colors, or click the rainbow circle to choose any color from a color wheel or RGB sliders.
 - Turn on **Flashy** to fade to a new random color every 5 seconds.
+- Turn on **Sync with music** to pulse the light with whatever your Mac is playing (macOS 14.2 or later).
+- See the controller's battery level at the top of the panel.
+- The light blinks red when the battery is low, whatever color you picked. A slider sets the level, from below 10%
+  to below 90% (20% to start with). It stops when you plug the controller in, and you can turn it off.
 - The menu bar icon matches the light bar color, slightly lightened or darkened if needed to stand out. You can
   also set it to Automatic (follows a light or dark menu bar), Black or White.
 
@@ -43,9 +47,13 @@ The rumble flag is left clear so that doesn't interrupt vibration.
 
 ## Privacy and security
 
-- It has no networking code, collects nothing, and doesn't read your button presses.
-- It runs in the macOS sandbox with access to USB and Bluetooth devices only, not the network or your files.
-- It stores only its own settings on your Mac: on/off, brightness, colours, Flashy and the menu bar icon style.
+- It has no networking code and collects nothing.
+- The controller sends its battery level in the same message as its buttons. The app looks at one such message
+  about every 30 seconds, uses only the battery level and discards the rest.
+- It runs in the macOS sandbox with no access to the network or your files.
+- **Sync with music** is off until you turn it on, and macOS asks for your permission first. The app then measures how
+  loud the Mac's sound is, in memory. It never saves or sends any sound, and it doesn't use the microphone.
+- It stores only its own settings on your Mac: on/off, brightness, colours, Flashy, music sync, the battery warning and the menu bar icon style.
 - The About window links to this page, which opens in your browser only if you click it.
 
 ## License

@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 APP="build/DS4 Dimmer.app"
 rm -rf build
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-swiftc Sources/LightReport.swift Sources/Flashy.swift Tests/main.swift -o build/tests
+swiftc Sources/LightReport.swift Sources/Flashy.swift Sources/Battery.swift Sources/MusicMeter.swift Tests/main.swift -o build/tests
 build/tests
 
 compile() {
