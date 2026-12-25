@@ -19,3 +19,17 @@ check(bt.count == 78 && bt[0] == 0x11 && Array(bt[8...10]) == [1, 2, 3], "Blueto
 check(usb[1] & 1 == 0 && bt[3] & 1 == 0, "rumble is not touched")
 // CRC-32 over data followed by its own little-endian CRC always gives this residue.
 check(LightReport.crc32([0xA2] + bt) == 0x2144_DF1C, "Bluetooth CRC is valid")
+
+// Any colour from the wheel must stay readable as a menu bar icon.
+var worstOnDark = 1.0, worstOnLight = 0.0
+for r in stride(from: 0, through: 255, by: 51) {
+    for g in stride(from: 0, through: 255, by: 51) {
+        for b in stride(from: 0, through: 255, by: 51) {
+            let c = RGB(r: UInt8(r), g: UInt8(g), b: UInt8(b))
+            worstOnDark = min(worstOnDark, c.legible(onDark: true).luminance)
+            worstOnLight = max(worstOnLight, c.legible(onDark: false).luminance)
+        }
+    }
+}
+check(worstOnDark >= 0.2 && worstOnLight <= 0.3, "icon colours stand out on dark and light menu bars")
+check(RGB(r: 255, g: 0, b: 0).legible(onDark: true) == RGB(r: 255, g: 0, b: 0), "readable colours are left unchanged")

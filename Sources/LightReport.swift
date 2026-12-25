@@ -15,6 +15,28 @@ struct RGB: Equatable {
         }
         return RGB(r: scale(r), g: scale(g), b: scale(b))
     }
+
+    /// WCAG relative luminance, 0 (black) to 1 (white).
+    var luminance: Double {
+        func linear(_ v: UInt8) -> Double {
+            let s = Double(v) / 255
+            return s <= 0.04045 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    }
+
+    /// The same hue, lightened or darkened just enough to stand out on a dark or light menu bar.
+    func legible(onDark: Bool) -> RGB {
+        let target: Double = onDark ? 255 : 0
+        for step in 0...20 {
+            func mix(_ v: UInt8) -> UInt8 {
+                UInt8((Double(v) + (target - Double(v)) * Double(step) / 20).rounded())
+            }
+            let c = RGB(r: mix(r), g: mix(g), b: mix(b))
+            if onDark ? c.luminance >= 0.2 : c.luminance <= 0.3 { return c }
+        }
+        return self
+    }
 }
 
 /// Builds the DualShock 4 output reports that carry the light bar colour.

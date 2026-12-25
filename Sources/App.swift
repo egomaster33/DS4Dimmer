@@ -8,6 +8,8 @@ struct Swatch: Identifiable {
         Color(red: Double(rgb.r) / 255, green: Double(rgb.g) / 255, blue: Double(rgb.b) / 255)
     }
 
+    static let customID = "Custom"
+
     static let all = [
         Swatch(id: "Blue", rgb: RGB(r: 0, g: 0, b: 255)),
         Swatch(id: "Cyan", rgb: RGB(r: 0, g: 200, b: 255)),
@@ -23,19 +25,29 @@ final class Model: ObservableObject {
     @Published var enabled: Bool { didSet { save() } }
     @Published var brightness: Double { didSet { save() } }
     @Published var swatchID: String { didSet { save() } }
+    @Published var custom: RGB { didSet { save() } }
+    @Published var iconStyle: MenuBarIconStyle { didSet { save() } }
     @Published private(set) var status = "No PS4 controller connected"
     @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     private let controllers = ControllerManager()
+    private let wheel = ColorWheel()
     private let defaults = UserDefaults.standard
 
     init() {
-        defaults.register(defaults: ["enabled": true, "brightness": 0.2, "color": "Blue"])
+        defaults.register(defaults: ["enabled": true, "brightness": 0.2, "color": "Blue",
+                                     "customColor": 0xFF0080, "menuBarIcon": MenuBarIconStyle.lightBar.rawValue])
         enabled = defaults.bool(forKey: "enabled")
         // The stored value could be corrupt; NaN or a huge number would crash the percentage label.
         let stored = defaults.double(forKey: "brightness")
         brightness = stored.isFinite ? min(max(stored, 0), 1) : 0.2
         swatchID = defaults.string(forKey: "color") ?? "Blue"
+        custom = RGB(hex: defaults.integer(forKey: "customColor"))
+        iconStyle = MenuBarIconStyle(rawValue: defaults.string(forKey: "menuBarIcon") ?? "") ?? .lightBar
+        wheel.onPick = { [weak self] rgb in
+            guard let self, self.swatchID == Swatch.customID else { return }
+            self.custom = rgb
+        }
         controllers.onStatus = { [weak self] connected, failed in
             let text = switch (connected, failed) {
             case (0, _): "No PS4 controller connected"
@@ -47,6 +59,20 @@ final class Model: ObservableObject {
         }
         push()
         controllers.start()
+    }
+
+    var selected: RGB {
+        swatchID == Swatch.customID ? custom : (Swatch.all.first { $0.id == swatchID } ?? Swatch.all[0]).rgb
+    }
+
+    var menuBarIcon: NSImage {
+        let lit = enabled && brightness > 0 && selected != RGB(r: 0, g: 0, b: 0)
+        return MenuBarIcon.image(style: iconStyle, color: lit ? selected : nil)
+    }
+
+    func chooseCustom() {
+        swatchID = Swatch.customID
+        wheel.show(custom)
     }
 
     func setLaunchAtLogin(_ on: Bool) {
@@ -62,12 +88,13 @@ final class Model: ObservableObject {
         defaults.set(enabled, forKey: "enabled")
         defaults.set(brightness, forKey: "brightness")
         defaults.set(swatchID, forKey: "color")
+        defaults.set(custom.hex, forKey: "customColor")
+        defaults.set(iconStyle.rawValue, forKey: "menuBarIcon")
         push()
     }
 
     private func push() {
-        let swatch = Swatch.all.first { $0.id == swatchID } ?? Swatch.all[0]
-        controllers.color = enabled ? swatch.rgb.dimmed(to: brightness) : nil
+        controllers.color = enabled ? selected.dimmed(to: brightness) : nil
     }
 }
 
@@ -92,8 +119,11 @@ struct Panel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Toggle(isOn: $model.enabled) { Text("Control light bar").font(.headline) }
-                .toggleStyle(.switch)
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle(isOn: $model.enabled) { Text("Control light bar").font(.headline) }
+                    .toggleStyle(.switch)
+                Text(model.status).font(.caption).foregroundStyle(.secondary)
+            }
 
             Group {
                 HStack {
@@ -103,19 +133,12 @@ struct Panel: View {
                         .monospacedDigit()
                         .frame(width: 40, alignment: .trailing)
                 }
-                HStack(spacing: 10) {
+                HStack(spacing: 6) {
                     ForEach(Swatch.all) { swatch in
-                        Button { model.swatchID = swatch.id } label: {
-                            Circle().fill(swatch.color)
-                                .overlay(Circle().strokeBorder(.secondary.opacity(0.5)))
-                                .padding(3)
-                                .overlay(Circle().strokeBorder(.primary,
-                                                               lineWidth: model.swatchID == swatch.id ? 2 : 0))
-                                .frame(width: 26, height: 26)
-                        }
-                        .buttonStyle(.plain)
-                        .help(swatch.id)
-                        .accessibilityLabel(swatch.id)
+                        swatchButton(swatch.id, fill: swatch.color) { model.swatchID = swatch.id }
+                    }
+                    swatchButton(Swatch.customID, help: "Choose any color", fill: Self.rainbow) {
+                        model.chooseCustom()
                     }
                 }
             }
@@ -123,10 +146,12 @@ struct Panel: View {
             .opacity(model.enabled ? 1 : 0.4)
 
             Divider()
+            Picker("Menu bar icon", selection: $model.iconStyle) {
+                ForEach(MenuBarIconStyle.allCases) { Text($0.rawValue).tag($0) }
+            }
             Toggle("Launch at login", isOn: Binding(get: { model.launchAtLogin },
                                                     set: { model.setLaunchAtLogin($0) }))
             HStack {
-                Text(model.status).font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button("About") { About.show() }
                 Button("Quit") { NSApp.terminate(nil) }
@@ -135,6 +160,23 @@ struct Panel: View {
         .padding(14)
         .frame(width: 280)
     }
+
+    private static let rainbow = AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red],
+                                                 center: .center)
+
+    private func swatchButton(_ id: String, help: String? = nil, fill: some ShapeStyle,
+                              action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Circle().fill(fill)
+                .overlay(Circle().strokeBorder(.secondary.opacity(0.5)))
+                .padding(3)
+                .overlay(Circle().strokeBorder(.primary, lineWidth: model.swatchID == id ? 2 : 0))
+                .frame(width: 26, height: 26)
+        }
+        .buttonStyle(.plain)
+        .help(help ?? id)
+        .accessibilityLabel(help ?? id)
+    }
 }
 
 @main
@@ -142,7 +184,7 @@ struct DS4DimmerApp: App {
     @StateObject private var model = Model()
 
     var body: some Scene {
-        MenuBarExtra("DS4 Dimmer", systemImage: "gamecontroller.fill") { Panel(model: model) }
+        MenuBarExtra { Panel(model: model) } label: { Image(nsImage: model.menuBarIcon) }
             .menuBarExtraStyle(.window)
     }
 }

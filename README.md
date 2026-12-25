@@ -5,6 +5,13 @@
 A macOS menu bar app that dims, recolours or turns off the PS4 controller's light bar, over USB or Bluetooth.
 Needs macOS 13 or later.
 
+<img src="docs/screenshot.png" width="280" alt="The DS4 Dimmer panel, with a brightness slider, color choices and settings">
+
+- Drag the slider to dim the light, or all the way left to turn it off.
+- Pick one of seven colors, or click the rainbow circle to choose any color from a color wheel or RGB sliders.
+- The menu bar icon matches the light bar color, slightly lightened or darkened if needed to stand out. You can
+  also set it to Automatic (follows a light or dark menu bar), Black or White.
+
 ## Install
 
 1. Download `DS4-Dimmer.zip` from the [latest release](https://github.com/egomaster33/DS4Dimmer/releases/latest) and unzip it.
@@ -37,7 +44,7 @@ The rumble flag is left clear so that doesn't interrupt vibration.
 
 - It has no networking code, collects nothing, and doesn't read your button presses.
 - It runs in the macOS sandbox with access to USB and Bluetooth devices only, not the network or your files.
-- It stores three settings on your Mac: on/off, brightness and colour.
+- It stores only its own settings on your Mac: on/off, brightness, colours and the menu bar icon style.
 - The About window links to this page, which opens in your browser only if you click it.
 
 ## License
