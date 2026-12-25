@@ -32,7 +32,9 @@ final class Model: ObservableObject {
     init() {
         defaults.register(defaults: ["enabled": true, "brightness": 0.2, "color": "Blue"])
         enabled = defaults.bool(forKey: "enabled")
-        brightness = defaults.double(forKey: "brightness")
+        // The stored value could be corrupt; NaN or a huge number would crash the percentage label.
+        let stored = defaults.double(forKey: "brightness")
+        brightness = stored.isFinite ? min(max(stored, 0), 1) : 0.2
         swatchID = defaults.string(forKey: "color") ?? "Blue"
         controllers.onStatus = { [weak self] connected, failed in
             let text = switch (connected, failed) {
@@ -66,6 +68,22 @@ final class Model: ObservableObject {
     private func push() {
         let swatch = Swatch.all.first { $0.id == swatchID } ?? Swatch.all[0]
         controllers.color = enabled ? swatch.rgb.dimmed(to: brightness) : nil
+    }
+}
+
+enum About {
+    static let repository = URL(string: "https://github.com/egomaster33/DS4Dimmer")!
+
+    static func show() {
+        let centered = NSMutableParagraphStyle()
+        centered.alignment = .center
+        let credits = NSAttributedString(string: "Source code and help on GitHub", attributes: [
+            .link: repository,
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+            .paragraphStyle: centered,
+        ])
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
     }
 }
 
@@ -110,6 +128,7 @@ struct Panel: View {
             HStack {
                 Text(model.status).font(.caption).foregroundStyle(.secondary)
                 Spacer()
+                Button("About") { About.show() }
                 Button("Quit") { NSApp.terminate(nil) }
             }
         }

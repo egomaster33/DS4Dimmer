@@ -5,8 +5,9 @@
   <key>CFBundleExecutable</key><string>DS4Dimmer</string>
   <key>CFBundleIdentifier</key><string>local.ds4dimmer</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>1.1</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Eric Gomez. MIT License.</string>
   <key>LSUIElement</key><true/>
 </dict></plist>
