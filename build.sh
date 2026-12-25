@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")"
 APP="build/DS4 Dimmer.app"
 rm -rf build
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 swiftc Sources/LightReport.swift Tests/main.swift -o build/tests
 build/tests
 
@@ -17,6 +17,7 @@ wait $ARM
 wait $INTEL
 lipo -create build/arm64 build/x86_64 -output "$APP/Contents/MacOS/DS4Dimmer"
 cp Info.plist "$APP/Contents/"
+cp Icon/AppIcon.icns "$APP/Contents/Resources/"
 
 # Sandbox: no network or file access, only USB and Bluetooth devices.
 # Hardened runtime: other programs can't inject code.

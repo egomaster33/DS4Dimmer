@@ -1,5 +1,7 @@
 # DS4 Dimmer
 
+<img src="Icon/icon.png" width="128" alt="DS4 Dimmer icon">
+
 A macOS menu bar app that dims, recolours or turns off the PS4 controller's light bar, over USB or Bluetooth.
 Needs macOS 13 or later.
 
