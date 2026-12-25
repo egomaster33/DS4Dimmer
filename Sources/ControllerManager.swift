@@ -10,6 +10,8 @@ final class ControllerManager {
         var battery: Battery?
         /// True while a controller is blinking red.
         var warning = false
+        /// Whether that blink is in its red half, so the menu bar icon can keep time with it.
+        var blinkOn = true
     }
 
     /// Called on the main thread after every write.
@@ -18,11 +20,14 @@ final class ControllerManager {
     /// nil means "leave the light bar alone".
     var color: RGB? { didSet { if color != oldValue { apply() } } }
 
-    /// Blinked on controllers with a low battery, in place of `color`. nil turns the warning off.
-    var warningColor: RGB? { didSet { if warningColor != oldValue { apply() } } }
+    /// Whether controllers with a low battery blink red, in place of `color`.
+    var warnsWhenLow = true { didSet { if warnsWhenLow != oldValue { apply() } } }
 
     /// The battery percentage below which a controller blinks.
     var warningThreshold = 20 { didSet { if warningThreshold != oldValue { apply() } } }
+
+    /// Full brightness on purpose: the warning has to be seen even when the light is dimmed or off.
+    static let warningColor = RGB(r: 255, g: 0, b: 0)
 
     private static let sony = 0x054C
     private static let adaptor = 0x0BA0
@@ -77,7 +82,7 @@ final class ControllerManager {
     }
 
     private func isWarning(_ reader: BatteryReader) -> Bool {
-        color != nil && warningColor != nil && reader.battery?.isLow(below: warningThreshold) == true
+        color != nil && warnsWhenLow && reader.battery?.isLow(below: warningThreshold) == true
     }
 
     private func apply() {
@@ -86,12 +91,13 @@ final class ControllerManager {
             var output = color
             if isWarning(reader) {
                 status.warning = true
-                output = blinkOn ? warningColor : RGB(r: 0, g: 0, b: 0)
+                output = blinkOn ? Self.warningColor : RGB(r: 0, g: 0, b: 0)
             }
             if let output, !write(output, to: device) { status.failed += 1 }
         }
         status.battery = controllers.values.compactMap(\.battery).min { $0.percent < $1.percent }
         setBlinking(status.warning)
+        status.blinkOn = blinkOn
         onStatus?(status)
     }
 

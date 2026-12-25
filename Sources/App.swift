@@ -39,6 +39,7 @@ final class Model: ObservableObject {
     @Published private(set) var battery: Battery?
     /// True while a controller is blinking red.
     @Published private(set) var warning = false
+    @Published private var blinkOn = true
     @Published private(set) var status = "No PS4 controller connected"
     @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
 
@@ -83,6 +84,7 @@ final class Model: ObservableObject {
             let text = Self.describe(new)
             if self.status != text { self.status = text }
             if self.warning != new.warning { self.warning = new.warning }
+            if self.blinkOn != new.blinkOn { self.blinkOn = new.blinkOn }
             if self.battery != new.battery { self.battery = new.battery }
             if self.connected != (new.connected > 0) {
                 self.connected = new.connected > 0
@@ -98,7 +100,7 @@ final class Model: ObservableObject {
     }
 
     var menuBarIcon: NSImage {
-        if warning { return MenuBarIcon.image(style: iconStyle, color: RGB(r: 255, g: 0, b: 0)) }
+        if warning { return MenuBarIcon.warning(lit: blinkOn) }
         let color = flashy ? flashyTarget ?? selected : selected
         let lit = enabled && brightness > 0 && color != RGB(r: 0, g: 0, b: 0)
         return MenuBarIcon.image(style: iconStyle, color: lit ? color : nil)
@@ -146,8 +148,7 @@ final class Model: ObservableObject {
 
     private func push() {
         controllers.warningThreshold = lowBatteryThreshold
-        // Red, at half brightness or more so it's noticeable however far the light is dimmed.
-        controllers.warningColor = lowBatteryWarning ? RGB(r: 255, g: 0, b: 0).dimmed(to: max(brightness, 0.5)) : nil
+        controllers.warnsWhenLow = lowBatteryWarning
         if enabled, flashy, brightness > 0 { effect.start(from: selected) } else { effect.stop() }
         // Only listen when there's a light to sync.
         if enabled, musicSync, brightness > 0, connected { music.start() } else { music.stop() }
@@ -222,7 +223,7 @@ struct Panel: View {
                     }
                 }
                 Toggle("Blink red when battery is low", isOn: $model.lowBatteryWarning)
-                    .help("Overrides every other color until the controller is charged or plugged in")
+                    .help("Overrides the brightness, color and menu bar icon until the controller is charged or plugged in")
                 HStack {
                     Slider(value: threshold, in: 10...90, step: 10) { Text("Blink below") }
                         .labelsHidden()

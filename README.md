@@ -12,8 +12,9 @@ Needs macOS 13 or later.
 - Turn on **Flashy** to fade to a new random color every 5 seconds.
 - Turn on **Sync with music** to pulse the light with whatever your Mac is playing (macOS 14.2 or later).
 - See the controller's battery level at the top of the panel.
-- The light blinks red when the battery is low, whatever color you picked. A slider sets the level, from below 10%
-  to below 90% (20% to start with). It stops when you plug the controller in, and you can turn it off.
+- When the battery is low, the light blinks red at full brightness and the menu bar icon flashes red, whatever
+  brightness, color or icon you picked. A slider sets the level, from below 10% to below 90% (20% to start with).
+  Your own settings come back when you plug the controller in, and you can turn the warning off.
 - The menu bar icon matches the light bar color, slightly lightened or darkened if needed to stand out. You can
   also set it to Automatic (follows a light or dark menu bar), Black or White.
 
