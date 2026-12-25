@@ -33,3 +33,10 @@ for r in stride(from: 0, through: 255, by: 51) {
 }
 check(worstOnDark >= 0.2 && worstOnLight <= 0.3, "icon colours stand out on dark and light menu bars")
 check(RGB(r: 255, g: 0, b: 0).legible(onDark: true) == RGB(r: 255, g: 0, b: 0), "readable colours are left unchanged")
+
+check(RGB(hue: 0) == RGB(r: 255, g: 0, b: 0) && RGB(hue: 1.0 / 3) == RGB(r: 0, g: 255, b: 0)
+    && RGB(hue: 2.0 / 3) == blue && RGB(hue: 0.5) == RGB(r: 0, g: 255, b: 255), "hues map to the right colours")
+let fade = Fade(from: RGB(r: 255, g: 0, b: 0), to: blue)
+check(fade.color(after: 0) == fade.from && fade.color(after: Fade.duration) == blue
+    && fade.color(after: 99) == blue, "fade starts and ends on the right colours")
+check(fade.color(after: Fade.duration / 2) == RGB(r: 128, g: 0, b: 128), "fade passes through the midpoint")

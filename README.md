@@ -9,6 +9,7 @@ Needs macOS 13 or later.
 
 - Drag the slider to dim the light, or all the way left to turn it off.
 - Pick one of seven colors, or click the rainbow circle to choose any color from a color wheel or RGB sliders.
+- Turn on **Flashy** to fade to a new random color every 5 seconds.
 - The menu bar icon matches the light bar color, slightly lightened or darkened if needed to stand out. You can
   also set it to Automatic (follows a light or dark menu bar), Black or White.
 
@@ -44,7 +45,7 @@ The rumble flag is left clear so that doesn't interrupt vibration.
 
 - It has no networking code, collects nothing, and doesn't read your button presses.
 - It runs in the macOS sandbox with access to USB and Bluetooth devices only, not the network or your files.
-- It stores only its own settings on your Mac: on/off, brightness, colours and the menu bar icon style.
+- It stores only its own settings on your Mac: on/off, brightness, colours, Flashy and the menu bar icon style.
 - The About window links to this page, which opens in your browser only if you click it.
 
 ## License

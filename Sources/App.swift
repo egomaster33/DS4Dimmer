@@ -27,11 +27,15 @@ final class Model: ObservableObject {
     @Published var swatchID: String { didSet { save() } }
     @Published var custom: RGB { didSet { save() } }
     @Published var iconStyle: MenuBarIconStyle { didSet { save() } }
+    @Published var flashy: Bool { didSet { save() } }
+    /// The colour Flashy is currently fading to, for the menu bar icon.
+    @Published private var flashyTarget: RGB?
     @Published private(set) var status = "No PS4 controller connected"
     @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     private let controllers = ControllerManager()
     private let wheel = ColorWheel()
+    private let effect = Flashy()
     private let defaults = UserDefaults.standard
 
     init() {
@@ -44,10 +48,17 @@ final class Model: ObservableObject {
         swatchID = defaults.string(forKey: "color") ?? "Blue"
         custom = RGB(hex: defaults.integer(forKey: "customColor"))
         iconStyle = MenuBarIconStyle(rawValue: defaults.string(forKey: "menuBarIcon") ?? "") ?? .lightBar
+        flashy = defaults.bool(forKey: "flashy")
         wheel.onPick = { [weak self] rgb in
             guard let self, self.swatchID == Swatch.customID else { return }
             self.custom = rgb
+            if self.flashy { self.flashy = false }
         }
+        effect.onColor = { [weak self] rgb in
+            guard let self else { return }
+            self.controllers.color = rgb.dimmed(to: self.brightness)
+        }
+        effect.onTarget = { [weak self] rgb in self?.flashyTarget = rgb }
         controllers.onStatus = { [weak self] connected, failed in
             let text = switch (connected, failed) {
             case (0, _): "No PS4 controller connected"
@@ -66,12 +77,19 @@ final class Model: ObservableObject {
     }
 
     var menuBarIcon: NSImage {
-        let lit = enabled && brightness > 0 && selected != RGB(r: 0, g: 0, b: 0)
-        return MenuBarIcon.image(style: iconStyle, color: lit ? selected : nil)
+        let color = flashy ? flashyTarget ?? selected : selected
+        let lit = enabled && brightness > 0 && color != RGB(r: 0, g: 0, b: 0)
+        return MenuBarIcon.image(style: iconStyle, color: lit ? color : nil)
+    }
+
+    /// Choosing a colour also ends Flashy.
+    func choose(_ id: String) {
+        swatchID = id
+        if flashy { flashy = false }
     }
 
     func chooseCustom() {
-        swatchID = Swatch.customID
+        choose(Swatch.customID)
         wheel.show(custom)
     }
 
@@ -90,11 +108,18 @@ final class Model: ObservableObject {
         defaults.set(swatchID, forKey: "color")
         defaults.set(custom.hex, forKey: "customColor")
         defaults.set(iconStyle.rawValue, forKey: "menuBarIcon")
+        defaults.set(flashy, forKey: "flashy")
         push()
     }
 
     private func push() {
-        controllers.color = enabled ? selected.dimmed(to: brightness) : nil
+        if enabled, flashy, brightness > 0 {
+            effect.start(from: selected)
+            controllers.color = effect.current.dimmed(to: brightness)
+        } else {
+            effect.stop()
+            controllers.color = enabled ? selected.dimmed(to: brightness) : nil
+        }
     }
 }
 
@@ -135,12 +160,14 @@ struct Panel: View {
                 }
                 HStack(spacing: 6) {
                     ForEach(Swatch.all) { swatch in
-                        swatchButton(swatch.id, fill: swatch.color) { model.swatchID = swatch.id }
+                        swatchButton(swatch.id, fill: swatch.color) { model.choose(swatch.id) }
                     }
                     swatchButton(Swatch.customID, help: "Choose any color", fill: Self.rainbow) {
                         model.chooseCustom()
                     }
                 }
+                Toggle("Flashy", isOn: $model.flashy)
+                    .help("Fade to a new random color every 5 seconds")
             }
             .disabled(!model.enabled)
             .opacity(model.enabled ? 1 : 0.4)
@@ -170,7 +197,7 @@ struct Panel: View {
             Circle().fill(fill)
                 .overlay(Circle().strokeBorder(.secondary.opacity(0.5)))
                 .padding(3)
-                .overlay(Circle().strokeBorder(.primary, lineWidth: model.swatchID == id ? 2 : 0))
+                .overlay(Circle().strokeBorder(.primary, lineWidth: model.swatchID == id && !model.flashy ? 2 : 0))
                 .frame(width: 26, height: 26)
         }
         .buttonStyle(.plain)
