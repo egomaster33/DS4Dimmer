@@ -19,3 +19,7 @@ report. DS4Windows and Steam dim it by sending smaller values, and so does this 
 
 Games and macOS can set the colour too, so the app sends its own again every 2 seconds.
 The rumble flag is left clear so that doesn't interrupt vibration.
+
+## License
+
+[MIT](LICENSE)
